@@ -223,10 +223,21 @@ class ScenarioAndMcdaTest(unittest.TestCase):
     def test_mcda_scores_and_reloads_layer(self):
         aid = self.repo.add_assessment(self.pid, "overlay")
         self.repo.configs[aid] = {'weights_json': '{"risk": 0.7}', 'score_column': 'MCDA_SCORE'}
+        FakeEngine.tables = {"demo__overlay_risk__v2"}
         ApplyMcdaScore(self.repo, FakeEngine, self.map).execute(
             ApplyMcdaScoreCommand(aid, "demo__overlay_risk__v2", self.pid))
         self.assertEqual(FakeEngine.scored, [("demo__overlay_risk__v2", "MCDA_SCORE", 0.7)])
         self.assertEqual(self.map.reloaded, ["demo__overlay_risk__v2"])
+
+    def test_mcda_refuses_tables_not_in_spatialite(self):
+        # simple assessments only have a QGIS memory layer (e.g. 'david__davidEnv')
+        aid = self.repo.add_assessment(self.pid, "davidEnv")
+        self.repo.configs[aid] = {'weights_json': '{}', 'score_column': 'MCDA_SCORE'}
+        with self.assertRaisesRegex(LookupError, "only to overlay results"):
+            ApplyMcdaScore(self.repo, FakeEngine, self.map).execute(
+                ApplyMcdaScoreCommand(aid, "demo__davidEnv", self.pid))
+        self.assertEqual(FakeEngine.scored, [])
+        self.assertEqual(self.map.reloaded, [])
 
     def test_mcda_without_config(self):
         aid = self.repo.add_assessment(self.pid, "overlay")

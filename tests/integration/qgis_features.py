@@ -319,6 +319,19 @@ WeightsEditDialog.exec = lambda self: opened.append(self) or 0
 step("panel: edit weights opens the editor", lambda: mf._on_edit_weights(aid))
 WeightsEditDialog.exec = _orig_wd_exec
 check("panel: weights editor opened for the assessment", len(opened) == 1, str(opened))
+# Run Again (MCDA) on a simple assessment: its result is a memory layer, not a SpatiaLite table.
+simple_aid = next(a['id'] for a in am.get_assessments_for_project(pid) if a['name'] == 'simple')
+simple_table = rs['output_tables'][0]
+mf._analysis_panel.load(simple_aid, simple_table, "Analysis v1")
+check("panel: Run Again disabled for a simple assessment (with tooltip)",
+      not mf._analysis_panel._btn_run.isEnabled() and mf._analysis_panel._btn_run.toolTip() != '')
+mf._analysis_panel.load(aid, v2, "Analysis v2")
+check("panel: Run Again enabled for an overlay analysis", mf._analysis_panel._btn_run.isEnabled())
+msgs.clear()
+ok = ex.apply_mcda_score(simple_aid, simple_table)
+check("MCDA on a simple assessment: clear warning, no SQL error",
+      ok is False and [m[0] for m in msgs] == ['warning'] and simple_table in msgs[0][2]
+      and 'no such table' not in msgs[0][2], str(msgs))
 
 # ── 8. delete portfolio, unload ────────────────────────────────────────────
 items_by_type().get('portfolio') and step("delete portfolio", lambda: mf._on_delete_portfolio(items_by_type()['portfolio'][0]))

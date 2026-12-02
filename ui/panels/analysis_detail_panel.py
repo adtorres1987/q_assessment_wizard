@@ -187,6 +187,12 @@ class AnalysisDetailPanel(QWidget):
         self._lbl_title.setText(f"🔁 {model_name}")
         self._lbl_table.setText(table_name or "—")
 
+        # MCDA scores an overlay table in SpatiaLite; a simple assessment (no
+        # assessment layers) only has a QGIS memory layer, so it can't be scored.
+        is_overlay = bool(self._facade.assessment_details(assessment_id)['input_layers'])
+        self._btn_run.setEnabled(is_overlay)
+        self._btn_run.setToolTip('' if is_overlay else tr('panels.run_again_simple_tip'))
+
         # GetAnalysisWeights prefers the snapshot tied to this output table and
         # falls back to the current config; None means there is no config at all.
         weights = self._facade.analysis_weights(assessment_id, table_name)

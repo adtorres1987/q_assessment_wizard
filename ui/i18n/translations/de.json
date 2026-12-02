@@ -294,7 +294,8 @@
     "btn_cancel": "Abbrechen",
     "weights_total": "Gesamt: {total}% (muss 100% sein)",
     "invalid_weights_title": "Ungültige Gewichte",
-    "invalid_weights_body": "Die Gewichte müssen in Summe 100% ergeben. Aktuell: {total}%"
+    "invalid_weights_body": "Die Gewichte müssen in Summe 100% ergeben. Aktuell: {total}%",
+    "run_again_simple_tip": "Einfache Bewertungen (ohne Bewertungsebenen) haben kein Overlay-Ergebnis zum Bewerten."
   },
   "executor": {
     "cannot_create_title": "Bewertung kann nicht erstellt werden",
@@ -313,6 +314,7 @@
     "mcda_no_config_title": "Keine MCDA-Konfiguration",
     "mcda_error_title": "MCDA-Fehler",
     "mcda_title": "MCDA angewendet",
-    "mcda_body": "Bewertungsspalte berechnet und in '{table}' gespeichert."
+    "mcda_body": "Bewertungsspalte berechnet und in '{table}' gespeichert.",
+    "mcda_not_overlay": "Die MCDA-Bewertung gilt nur für Overlay-Ergebnisse in der Projektdatenbank. '{table}' gehört zu einer einfachen Bewertung (einer Auswahlebene) und kann nicht bewertet werden."
   }
 }

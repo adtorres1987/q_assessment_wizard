@@ -120,6 +120,59 @@ legacy = step("grid (legacy table)", lambda: grid_rows("legacy_v1")) or {}
 check("legacy: total = sum of stored fragments (16), 100 %",
       near(legacy.get(1, {}).get('total_area'), 16) and near(legacy.get(1, {}).get('coverage_pct'), 100.0), str(legacy.get(1)))
 
+check("legacy: no attribute columns (no registry rows)",
+      not any(k.startswith("lotes_") for k in legacy.get(1, {})), str(legacy.get(1)))
+
+# ── 4. F-03: source attributes carried into the overlay tables ─────────────
+def fragments(table, cols):
+    c = sqlite3.connect(db)
+    rows = c.execute(f'SELECT input_id, split_type, {", ".join(cols)} FROM "{table}" ORDER BY input_id, identity_id').fetchall()
+    c.close(); return rows
+
+def registry(table):
+    c = sqlite3.connect(db)
+    rows = c.execute("SELECT column_name, role, layer_name, field_name FROM overlay_columns "
+                     "WHERE table_name = ? ORDER BY position", (table,)).fetchall()
+    c.close(); return rows
+
+cols1 = step("result columns (one layer)", lambda: ex.get_result_columns(t1)) or []
+check("attributes: target and assessment columns present", {"lotes_nombre", "zonas_nombre"} <= set(cols1), str(cols1))
+fr = step("read fragments", lambda: fragments(t1, ["lotes_nombre", "zonas_nombre"])) or []
+check("attributes: A's two fragments keep A's name and each zone's name",
+      [r for r in fr if r[0] == 1] == [(1, 'intersect', 'lotes0', 'zonas0'), (1, 'intersect', 'lotes0', 'zonas1')], str(fr))
+check("attributes: no_overlap row keeps the target's, NULL for the assessment layer",
+      [r for r in fr if r[0] == 2] == [(2, 'no_overlap', 'lotes1', None)], str(fr))
+check("registry (one layer): target then assessment, with origin",
+      registry(t1) == [("lotes_nombre", "target", "lotes", "nombre"), ("zonas_nombre", "assessment", "zonas", "nombre")],
+      str(registry(t1)))
+check("grid: target attribute listed per feature, assessment attributes not",
+      {f: r.get("lotes_nombre") for f, r in rows.items()} == {1: 'lotes0', 2: 'lotes1', 3: 'lotes2', 4: 'lotes3'}
+      and all("zonas_nombre" not in r for r in rows.values()), str(rows.get(1)))
+
+check("registry (two layers): carried through the steps, in table order",
+      registry(t2) == [("lotes_nombre", "target", "lotes", "nombre"), ("zonas_nombre", "assessment", "zonas", "nombre"),
+                       ("franja_nombre", "assessment", "franja", "nombre")], str(registry(t2)))
+fr2 = step("read fragments (two layers)", lambda: fragments(t2, ["lotes_nombre", "zonas_nombre", "franja_nombre"])) or []
+check("two layers: A's fragments carry all three layers' attributes",
+      {r[2:] for r in fr2 if r[0] == 1} == {('lotes0', 'zonas0', 'franja0'), ('lotes0', 'zonas1', 'franja0')}, str(fr2))
+def no_temp_registry():
+    c = sqlite3.connect(db)
+    n = c.execute("SELECT COUNT(*) FROM overlay_columns WHERE table_name LIKE '%step%tmp'").fetchone()[0]
+    c.close(); return n
+check("registry: no rows left for the dropped step tables", no_temp_registry() == 0)
+
+# An assessment layer "shape" with a field "area" would collide with shape_area.
+shape = QgsVectorLayer("Polygon?crs=EPSG:4326&field=area:double", "shape", "memory")
+f = QgsFeature(shape.fields()); f.setGeometry(QgsGeometry.fromWkt(box(31, 0, 33, 2))); f.setAttributes([99.0])
+shape.dataProvider().addFeatures([f]); QgsProject.instance().addMapLayer(shape)
+r3 = step("overlay with a colliding field name", lambda: ex.execute_spatial_assessment("tres", target, [shape], "d"))
+t3 = r3['output_tables'][0] if r3 else None
+fr3 = step("read fragments (collision)", lambda: fragments(t3, ["shape_area", "shape_area_2"])) or []
+check("collision: attribute renamed shape_area_2, shape_area stays the fragment area",
+      [r for r in fr3 if r[0] == 4] == [(4, 'intersect', 2.0, 99.0)], str(fr3))
+g3 = step("grid (collision)", lambda: grid_rows(t3)) or {}
+check("collision: coverage unaffected (E is 50 %)", near(g3.get(4, {}).get('coverage_pct'), 50.0), str(g3.get(4)))
+
 print("\nRESULT:", "ALL PASS" if not FAILS else f"{len(FAILS)} FAIL: {FAILS}")
 sys.stdout.flush(); sys.stderr.flush()
 os._exit(1 if FAILS else 0)

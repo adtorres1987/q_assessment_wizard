@@ -37,6 +37,7 @@ class TablesMixin:
         except Exception:
             pass
         cursor.execute(f"DROP TABLE IF EXISTS {table_name}")
+        self._forget_overlay_columns(table_name)
         self.connection.commit()
         cursor.close()
 
@@ -77,6 +78,9 @@ class TablesMixin:
         # Step 2: Copy all data to the new table name
         cursor = self.connection.cursor()
         cursor.execute(f"CREATE TABLE {new_name} AS SELECT * FROM {old_name}")
+        # Keep the attribute registry with the data (drop_table below forgets it)
+        cursor.execute("UPDATE overlay_columns SET table_name = ? WHERE table_name = ?",
+                       (new_name, old_name))
         self.connection.commit()
         cursor.close()
 

@@ -294,7 +294,8 @@
     "btn_cancel": "Cancelar",
     "weights_total": "Total: {total}% (debe ser 100%)",
     "invalid_weights_title": "Pesos no válidos",
-    "invalid_weights_body": "Los pesos deben sumar 100%. Actualmente: {total}%"
+    "invalid_weights_body": "Los pesos deben sumar 100%. Actualmente: {total}%",
+    "run_again_simple_tip": "Las evaluaciones simples (sin capas de evaluación) no tienen un resultado de overlay que puntuar."
   },
   "executor": {
     "cannot_create_title": "No se puede crear la evaluación",
@@ -313,6 +314,7 @@
     "mcda_no_config_title": "Sin configuración MCDA",
     "mcda_error_title": "Error MCDA",
     "mcda_title": "MCDA aplicado",
-    "mcda_body": "Columna de puntuación calculada y guardada en '{table}'."
+    "mcda_body": "Columna de puntuación calculada y guardada en '{table}'.",
+    "mcda_not_overlay": "La puntuación MCDA solo se aplica a resultados de overlay guardados en la base del proyecto. '{table}' es de una evaluación simple (una capa de selección), así que no se puede puntuar."
   }
 }

@@ -19,6 +19,9 @@ Coverage per target feature (tables with ``source_area``, written since F-02):
 Older tables (no ``source_area`` column) only stored the intersection, so they
 keep the previous sum-of-fragments formulas, whose coverage is 0 % or 100 %.
 
+Since F-03 the grid also lists the target layer's attributes (one value per
+target feature), taken from the project's ``overlay_columns`` registry.
+
 All functions take an open sqlite3 connection to the project SpatiaLite DB.
 
 Raises:
@@ -90,12 +93,31 @@ def _has_source_area(columns):
     return "source_area" in {c.lower() for c in columns}
 
 
+def target_attribute_columns(conn, table):
+    """Columns of *table* that hold target-layer attributes (registry order).
+
+    Empty for tables written before F-03 or DBs without the registry.
+    """
+    has_registry = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='overlay_columns'"
+    ).fetchone()
+    if not has_registry:
+        return []
+    present = {c.lower() for c in table_columns(conn, table)}
+    rows = conn.execute(
+        "SELECT column_name FROM overlay_columns "
+        "WHERE table_name = ? AND role = 'target' ORDER BY position", (table,)
+    ).fetchall()
+    return [r[0] for r in rows if r[0].lower() in present]
+
+
 def coverage_summary(conn, table):
     """Aggregate an overlay table per target feature.
 
     Columns: input_id, fragments, total_area, intersect_area, no_overlap_area,
     coverage_pct, coverage_class — plus mcda_score (sum of the fragment
-    scores) when the table has been scored with MCDA.
+    scores) when the table has been scored with MCDA, then the target layer's
+    attributes (F-03), constant per target feature.
 
     Returns:
         tuple: (columns: list[str], rows: list[tuple]) sorted by coverage desc.
@@ -126,6 +148,9 @@ def coverage_summary(conn, table):
     if score_col:
         select.append(f"ROUND(SUM({_quote(score_col)}), 6) AS mcda_score")
         out_columns.append("mcda_score")
+    for col in target_attribute_columns(conn, table):
+        select.append(f"MAX({_quote(col)}) AS {_quote(col)}")
+        out_columns.append(col)
 
     rows = conn.execute(
         f"SELECT {', '.join(select)} FROM {_quote(table)} "

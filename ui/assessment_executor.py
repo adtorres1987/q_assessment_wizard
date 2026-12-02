@@ -237,6 +237,10 @@ class AssessmentExecutor:
         )
         try:
             self._mcda.execute(cmd)
+        except LookupError:
+            QMessageBox.warning(parent_widget, tr('executor.mcda_error_title'),
+                                tr('executor.mcda_not_overlay', table=table_name))
+            return False
         except ValueError as e:
             QMessageBox.warning(parent_widget, tr('executor.mcda_no_config_title'), str(e))
             return False

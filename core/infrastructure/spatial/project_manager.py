@@ -9,6 +9,7 @@ the rest lives in mixins under ``project_db/``:
   layer_migrator.py  QGIS layer → SpatiaLite table migration (+ type mapping)
   tables.py          exists / drop / rename / temp-table cleanup
   versions.py        immutable spatial version chain (HEAD pointer)
+  overlay_columns.py registry of source attributes carried into overlay tables
 """
 
 import sqlite3
@@ -19,9 +20,11 @@ from .project_db.spatialite import SpatialiteLoaderMixin
 from .project_db.layer_migrator import LayerMigrationMixin
 from .project_db.tables import TablesMixin
 from .project_db.versions import VersionsMixin
+from .project_db.overlay_columns import OverlayColumnsMixin, CREATE_OVERLAY_COLUMNS
 
 
-class ProjectManager(SpatialiteLoaderMixin, LayerMigrationMixin, TablesMixin, VersionsMixin):
+class ProjectManager(SpatialiteLoaderMixin, LayerMigrationMixin, TablesMixin, VersionsMixin,
+                     OverlayColumnsMixin):
     """Manages a per-project SpatiaLite database for spatial data."""
 
     def __init__(self, db_path):
@@ -107,6 +110,9 @@ class ProjectManager(SpatialiteLoaderMixin, LayerMigrationMixin, TablesMixin, Ve
                 FOREIGN KEY (parent_version_id) REFERENCES spatial_versions(id)
             )
         """)
+
+        # F-03: origin of the source attributes carried into overlay tables
+        cursor.execute(CREATE_OVERLAY_COLUMNS)
 
         self.connection.commit()
         cursor.close()

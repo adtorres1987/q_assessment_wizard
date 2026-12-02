@@ -11,6 +11,7 @@ it separates project, assessment and version, and is preserved by
 """
 
 import re
+import unicodedata
 
 VERSION_SEPARATOR = "__v"
 _VERSION_SUFFIX = re.compile(r'__v(\d+)$')
@@ -66,3 +67,33 @@ def sanitize_file_name(raw_name):
     """
     name = re.sub(r'[^a-zA-Z0-9_]', '_', raw_name).lower().strip('_')
     return name if name else 'unnamed'
+
+
+# ── Overlay attribute columns ──────────────────────────────────────────────
+
+# Columns every overlay output table has (plus the MCDA score column that
+# ApplyMcdaScore adds later). Source attributes must never take these names.
+OVERLAY_COLUMNS = ('input_id', 'identity_id', 'geom', 'split_type',
+                   'shape_area', 'shape_length', 'source_area')
+RESERVED_OVERLAY_COLUMNS = frozenset(OVERLAY_COLUMNS) | {'mcda_score'}
+
+
+def attribute_column(layer_table, field_name, taken):
+    """Column name for a source-layer attribute carried into an overlay table.
+
+    ``{layer_table}_{field}``, lower-case, accents dropped (``área`` → ``area``),
+    other non ``[a-z0-9]`` runs become a single ``_``.
+    If the name is reserved or already in *taken* (lower-case names, compared
+    case-insensitively as SQLite does) it gets a ``_2``, ``_3``… suffix. The
+    chosen name is added to *taken*, so call it once per column, in order.
+    """
+    ascii_name = (unicodedata.normalize('NFKD', f"{layer_table}_{field_name}")
+                  .encode('ascii', 'ignore').decode('ascii').lower())
+    base = re.sub(r'[^a-z0-9]+', '_', ascii_name).strip('_')
+    base = base or 'attribute'
+    name, n = base, 2
+    while name in taken or name in RESERVED_OVERLAY_COLUMNS:
+        name = f"{base}_{n}"
+        n += 1
+    taken.add(name)
+    return name

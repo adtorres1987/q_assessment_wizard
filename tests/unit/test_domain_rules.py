@@ -36,6 +36,22 @@ class NamingTest(unittest.TestCase):
         self.assertEqual(naming.sanitize_file_name("9layer"), "9layer")
         self.assertEqual(naming.sanitize_file_name("!!"), "unnamed")
 
+    def test_attribute_column(self):
+        taken = set()
+        self.assertEqual(naming.attribute_column("lotes", "Nombre", taken), "lotes_nombre")
+        self.assertEqual(naming.attribute_column("lotes", "área (ha)", taken), "lotes_area_ha")
+        # collisions get a numeric suffix, in call order
+        self.assertEqual(naming.attribute_column("lotes", "NOMBRE", taken), "lotes_nombre_2")
+        self.assertEqual(naming.attribute_column("lotes", "nombre", taken), "lotes_nombre_3")
+        self.assertEqual(taken, {"lotes_nombre", "lotes_area_ha", "lotes_nombre_2", "lotes_nombre_3"})
+
+    def test_attribute_column_never_takes_overlay_columns(self):
+        taken = set()
+        self.assertEqual(naming.attribute_column("shape", "area", taken), "shape_area_2")
+        self.assertEqual(naming.attribute_column("source", "area", taken), "source_area_2")
+        self.assertEqual(naming.attribute_column("mcda", "score", taken), "mcda_score_2")
+        self.assertEqual(naming.attribute_column("", "!!", taken), "attribute")
+
 
 class ComplexityTest(unittest.TestCase):
 

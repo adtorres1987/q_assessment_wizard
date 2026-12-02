@@ -294,7 +294,8 @@
     "btn_cancel": "Cancel",
     "weights_total": "Total: {total}% (must be 100%)",
     "invalid_weights_title": "Invalid Weights",
-    "invalid_weights_body": "Weights must sum to 100%. Currently: {total}%"
+    "invalid_weights_body": "Weights must sum to 100%. Currently: {total}%",
+    "run_again_simple_tip": "Simple assessments (without assessment layers) have no overlay result to score."
   },
   "executor": {
     "cannot_create_title": "Cannot Create Assessment",
@@ -313,6 +314,7 @@
     "mcda_no_config_title": "No MCDA Config",
     "mcda_error_title": "MCDA Error",
     "mcda_title": "MCDA Applied",
-    "mcda_body": "Score column computed and saved to '{table}'."
+    "mcda_body": "Score column computed and saved to '{table}'.",
+    "mcda_not_overlay": "MCDA scoring applies only to overlay results stored in the project database. '{table}' belongs to a simple assessment (a selection layer), so it cannot be scored."
   }
 }

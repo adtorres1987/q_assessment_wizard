@@ -260,6 +260,21 @@ CREATE TABLE IF NOT EXISTS spatial_versions (
     created_at          TEXT    DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (parent_version_id) REFERENCES spatial_versions(id)
 );
+
+-- ============================================================
+-- OVERLAY_COLUMNS — Origin of the attributes carried into overlay tables (F-03)
+-- ============================================================
+-- Source: project_db/overlay_columns.py. Written by SpatialEngine.cumulative_overlay
+-- for the final table only; drop_table() deletes a table's rows, rename_table() moves them.
+CREATE TABLE IF NOT EXISTS overlay_columns (
+    table_name   TEXT    NOT NULL,                       -- overlay output table
+    column_name  TEXT    NOT NULL,                       -- e.g. 'lotes_nombre'
+    position     INTEGER NOT NULL,                       -- order in the table
+    role         TEXT    NOT NULL,                       -- 'target' | 'assessment'
+    layer_name   TEXT    NOT NULL,                       -- source SpatiaLite table
+    field_name   TEXT    NOT NULL,                       -- original (migrated) field
+    PRIMARY KEY (table_name, column_name)
+);
 ```
 
 ---
@@ -284,7 +299,10 @@ CREATE TABLE {versioned_name} (       -- created with CREATE TABLE ... AS SELECT
     source_area     REAL                -- area of the ORIGINAL target feature (same on all its rows).
                                         -- Absent in tables written before F-02 (2026-11-26).
     -- MCDA_SCORE REAL is added by ApplyMcdaScore (score_table)
-    -- NOTE: source layer attributes are NOT carried over.
+    {target}_{field} ...,               -- F-03: every target-layer attribute (same on all rows of a feature)
+    {assessment}_{field} ...            -- F-03: every attribute of each assessment layer (NULL on no_overlap rows)
+    -- Names: naming.attribute_column() — lower-case, accents dropped, _2/_3… on collision
+    -- (never one of the fixed columns above or mcda_score). Origin in overlay_columns.
 );
 
 -- Geometry registration (SpatiaLite API):

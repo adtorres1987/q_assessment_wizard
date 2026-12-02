@@ -91,7 +91,10 @@ class SpatialEngine:
         """Run cumulative overlay: apply each assessment layer iteratively.
 
         Each step intersects the previous result with one assessment layer,
-        keeping non-intersecting features as 'no_overlap'.
+        keeping non-intersecting features as 'no_overlap'. The attributes of
+        the target and of every assessment layer are carried into the output
+        (``{layer_table}_{field}``) and their origin is recorded in the
+        project's ``overlay_columns`` registry.
 
         Args:
             target_table:       str — sanitized source table in SpatiaLite
@@ -111,6 +114,7 @@ class SpatialEngine:
         temp_tables = []
         prev_table = target_table
         is_first_step = True
+        attributes = []          # F-03: origin of every carried attribute column
 
         for i, assessment_table in enumerate(assessment_tables):
             is_last = (i == len(assessment_tables) - 1)
@@ -118,14 +122,16 @@ class SpatialEngine:
             if not is_last:
                 temp_tables.append(step_table)
 
-            self._ops.cumulative_step(
+            step = self._ops.cumulative_step(
                 prev_table, assessment_table, step_table, is_first_step
             )
+            attributes.extend(step['attributes'])
             prev_table = step_table
             is_first_step = False
 
         for t in temp_tables:
             self._repo.drop_table(t)
+        self._repo.project_manager.register_overlay_columns(final_table, attributes)
 
         parent_id = existing[0]['id'] if existing else None
         version_id = self._repo.create_version(

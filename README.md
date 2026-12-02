@@ -96,7 +96,8 @@ The output layers are added under the **Output Layers** group.
 
 - **Results grid.** One row per target feature, with fragments, total area,
   intersected area, non-overlapping area, coverage % and coverage class, plus
-  `mcda_score` once MCDA has been applied. You can filter, group and sort the rows,
+  `mcda_score` once MCDA has been applied, and the target layer's attributes. You can
+  filter, group and sort the rows,
   chart any column, and export to Excel/CSV or PDF (grid, chart or both). For
   simple assessments the grid shows the layer's attributes instead.
 - **Compare outputs.** A paired ("butterfly") histogram of a chosen field, for two
@@ -133,9 +134,10 @@ processing flows.
   coverage % is the share of each target feature covered by the assessment layers.
   Older versions keep the previous 0 %/100 % values; run the analysis again to get
   a new version with the new calculation. See the note in `docs/sql_schemas.md`.
-- **Overlay outputs do not keep the source layers' attributes.** The portfolio
-  wizard can therefore only map the geometry-derived columns (`shape_area`,
-  `shape_length`, `MCDA_SCORE`, …).
+- **Versions created before 2026-11-26 have no source attributes.** Overlay outputs now
+  carry the attributes of the target and assessment layers (named
+  `<layer>_<field>`, e.g. `parcels_owner`); run the analysis again to get them in an
+  older assessment.
 - **No portfolio optimisation.** Portfolios are saved with status *pending*.
 - **Dock animations are turned off while the plugin is loaded.** QGIS 4.0.3
   (Qt 6.9) can crash when a dock panel is dragged with animations on. The setting

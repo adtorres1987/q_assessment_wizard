@@ -9,6 +9,8 @@ Business rules:
 
 Raises:
   - ValueError: no MCDA config found, or project DB path not found.
+  - LookupError: the table is not in the project SpatiaLite DB (e.g. a simple
+    assessment, whose result is a QGIS memory layer).
   - RuntimeError: SQL error during scoring.
 """
 
@@ -43,6 +45,7 @@ class ApplyMcdaScore:
 
         Raises:
             ValueError:   no MCDA config or project DB not found.
+            LookupError:  the table is not in the project SpatiaLite DB.
             RuntimeError: SQL error.
         """
         config = self._meta.get_analysis_config(cmd.assessment_id)
@@ -61,6 +64,11 @@ class ApplyMcdaScore:
             raise ValueError("Project database path not found.")
 
         with self._engine_cls(project_db_path) as engine:
+            if not engine.table_exists(cmd.table_name):
+                raise LookupError(
+                    f"Table '{cmd.table_name}' is not in the project database: "
+                    "MCDA scoring applies only to overlay results."
+                )
             engine.score_table(cmd.table_name, score_column, matched_weight)
 
         # Refresh any map layer currently displaying this table
